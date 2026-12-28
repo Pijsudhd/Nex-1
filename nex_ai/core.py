@@ -1,17 +1,18 @@
-"""Núcleo experimental da NEX AI com memória e base de conhecimento.
+"""Núcleo experimental da NEX AI com rede neural, memória e conhecimento.
 
-O detector de intenção ainda usa regras simples; este módulo não é uma
-rede neural. Conhecimentos são adicionados explicitamente pela pessoa.
+A rede neural classifica intenções simples. O interpretador baseado em regras
+continua disponível como alternativa quando a classificação neural é incerta.
+Conhecimentos e lembranças são adicionados explicitamente.
 """
 
 from dataclasses import dataclass
 import re
-import unicodedata
 from typing import Protocol
 
 from .memoria import MemoriaNEX
 from .conhecimento import BaseConhecimentoNEX
 from .interpretacao import InterpretadorLinguagem, normalizar
+from .rede_neural import DetectorNeural, criar_rede_padrao
 
 
 @dataclass
@@ -23,18 +24,37 @@ class ResultadoNEX:
 
 
 class DetectorIntencao(Protocol):
-    """Interface que um futuro detector neural deverá implementar."""
+    """Interface usada pelos detectores de intenção."""
     def detectar(self, texto: str) -> tuple[str, float]:
         ...
 
 
 class DetectorBasico:
-    """Detector temporário que utiliza o módulo de interpretação."""
+    """Detector alternativo baseado em regras explícitas."""
     def __init__(self):
         self.interpretador = InterpretadorLinguagem()
 
     def detectar(self, texto: str) -> tuple[str, float]:
         return self.interpretador.detectar_intencao(texto)
+
+
+class DetectorHibrido:
+    """Prioriza a rede neural e recorre às regras se a previsão for incerta."""
+
+    LIMIAR_CONFIANCA = 0.70
+
+    def __init__(self, detector_neural=None, detector_alternativo=None):
+        self.neural = detector_neural or DetectorNeural(criar_rede_padrao())
+        self.alternativo = detector_alternativo or DetectorBasico()
+
+    def detectar(self, texto: str) -> tuple[str, float]:
+        intencao, confianca = self.neural.detectar(texto)
+        if (
+            intencao != "desconhecida"
+            and confianca >= self.LIMIAR_CONFIANCA
+        ):
+            return intencao, confianca
+        return self.alternativo.detectar(texto)
 
 
 class NEXCore:
@@ -46,9 +66,11 @@ class NEXCore:
         memoria=None,
         conhecimento=None,
     ):
-        self.detector = detector or DetectorBasico()
-        self.memoria = memoria or MemoriaNEX()
-        self.conhecimento = conhecimento or BaseConhecimentoNEX()
+        self.detector = detector if detector is not None else DetectorHibrido()
+        self.memoria = memoria if memoria is not None else MemoriaNEX()
+        self.conhecimento = (
+            conhecimento if conhecimento is not None else BaseConhecimentoNEX()
+        )
 
     def processar(self, entrada: str) -> ResultadoNEX:
         if not isinstance(entrada, str):
@@ -66,7 +88,7 @@ class NEXCore:
 
         # Adicionar conhecimento é uma ação explícita.
         aprender = re.match(
-            r"^(?:aprenda que|aprenda|registre como conhecimento que)\s+(.+)$",
+            r"^(?:aprenda que|aprenda|registre como conhecimento que)\\s+(.+)$",
             texto,
             re.IGNORECASE,
         )
@@ -94,7 +116,7 @@ class NEXCore:
                     linhas.append(f"- {item['conteudo']}")
                     if item.get("fonte"):
                         linhas.append(f"  Fonte: {item['fonte']}")
-                mensagem = "\n".join(linhas)
+                mensagem = "\\n".join(linhas)
             else:
                 mensagem = (
                     f"Ainda não tenho conhecimentos registrados sobre {assunto}. "
@@ -104,7 +126,7 @@ class NEXCore:
             return ResultadoNEX(mensagem, "consultar_conhecimento", 1.0)
 
         if re.search(
-            r"\b(o que voce lembra|o que voce sabe sobre mim|mostre sua memoria|mostrar memoria|listar memorias)\b",
+            r"\\b(o que voce lembra|o que voce sabe sobre mim|mostre sua memoria|mostrar memoria|listar memorias)\\b",
             normalizada,
         ):
             lembrancas = self.memoria.listar()
@@ -114,12 +136,12 @@ class NEXCore:
                 linhas = ["Estas são as informações que guardei:"]
                 for item in lembrancas:
                     linhas.append(f"- {item['conteudo']} (ID: {item['id']})")
-                mensagem = "\n".join(linhas)
+                mensagem = "\\n".join(linhas)
             return ResultadoNEX(mensagem, "consultar_memoria", 1.0)
 
         # Guardar memória pessoal é uma ação explícita.
         lembranca = re.match(
-            r"^(?:lembre-se de que|lembre que|guarde que)\s+(.+)$",
+            r"^(?:lembre-se de que|lembre que|guarde que)\\s+(.+)$",
             texto,
             re.IGNORECASE,
         )
@@ -146,7 +168,7 @@ class NEXCore:
             return ResultadoNEX(mensagem, "esquecer_memoria", 1.0)
 
         if re.search(
-            r"\b(esqueca essa informacao|esqueca isso|apague essa informacao)\b",
+            r"\\b(esqueca essa informacao|esqueca isso|apague essa informacao)\\b",
             normalizada,
         ):
             return ResultadoNEX(
