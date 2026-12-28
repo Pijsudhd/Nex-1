@@ -5,6 +5,7 @@ Os dados ficam em JSON no dispositivo/ambiente onde o programa roda.
 """
 
 import json
+import unicodedata
 from datetime import datetime, timezone
 from pathlib import Path
 from uuid import uuid4
@@ -74,12 +75,19 @@ class BaseConhecimentoNEX:
         """Pesquisa um termo no conteúdo, categoria ou fonte."""
         if not isinstance(termo, str) or not termo.strip():
             return []
-        termo = termo.casefold()
+        def normalizar_busca(texto):
+            texto = unicodedata.normalize("NFD", texto.casefold())
+            return "".join(
+                caractere for caractere in texto
+                if unicodedata.category(caractere) != "Mn"
+            )
+
+        termo = normalizar_busca(termo)
         return [
             item for item in self._ler_arquivo()
-            if termo in item["conteudo"].casefold()
-            or termo in item["categoria"].casefold()
-            or (item["fonte"] and termo in item["fonte"].casefold())
+            if termo in normalizar_busca(item["conteudo"])
+            or termo in normalizar_busca(item["categoria"])
+            or (item["fonte"] and termo in normalizar_busca(item["fonte"]))
         ]
 
     def remover(self, identificador):
