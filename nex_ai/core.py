@@ -11,6 +11,7 @@ from typing import Protocol
 
 from .memoria import MemoriaNEX
 from .conhecimento import BaseConhecimentoNEX
+from .interpretacao import InterpretadorLinguagem, normalizar
 
 
 @dataclass
@@ -27,28 +28,13 @@ class DetectorIntencao(Protocol):
         ...
 
 
-def normalizar(texto: str) -> str:
-    """Padroniza texto para facilitar a identificação de intenções."""
-    texto = unicodedata.normalize("NFD", texto.lower())
-    texto = "".join(
-        caractere for caractere in texto
-        if unicodedata.category(caractere) != "Mn"
-    )
-    return re.sub(r"\s+", " ", texto).strip()
-
-
 class DetectorBasico:
-    """Detector temporário baseado em padrões."""
-    def detectar(self, texto: str) -> tuple[str, float]:
-        texto = normalizar(texto)
+    """Detector temporário que utiliza o módulo de interpretação."""
+    def __init__(self):
+        self.interpretador = InterpretadorLinguagem()
 
-        if re.search(r"\b(oi|ola|eai|e ae|bom dia|boa tarde|boa noite)\b", texto):
-            return "saudacao", 0.95
-        if re.search(r"\b(quem e voce|o que e voce|qual seu nome)\b", texto):
-            return "identidade", 0.95
-        if re.search(r"\b(ajuda|comandos|como funciona)\b", texto):
-            return "ajuda", 0.90
-        return "desconhecida", 0.20
+    def detectar(self, texto: str) -> tuple[str, float]:
+        return self.interpretador.detectar_intencao(texto)
 
 
 class NEXCore:
@@ -99,13 +85,8 @@ class NEXCore:
                 1.0,
             )
 
-        consulta_conhecimento = re.search(
-            r"\bo que voce sabe sobre\s+(.+?)\??$",
-            normalizada,
-        )
-        if consulta_conhecimento:
-            assunto = consulta_conhecimento.group(1).strip(" .?!")
-            assunto = re.sub(r"^(?:a|o|as|os|um|uma)\s+", "", assunto)
+        assunto = InterpretadorLinguagem().extrair_assunto(normalizada)
+        if assunto:
             encontrados = self.conhecimento.buscar(assunto)
             if encontrados:
                 linhas = [f"Encontrei estes conhecimentos sobre {assunto}:"]
