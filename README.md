@@ -1,6 +1,30 @@
 # NEX
 
-Uma linguagem de programação experimental em português brasileiro.
+Uma linguagem de programação experimental em português brasileiro e o projeto de uma inteligência artificial própria: a NEX AI.
+
+## NEX AI — primeiro protótipo
+
+O pacote `nex_ai/` contém o primeiro núcleo experimental da NEX AI:
+
+- `nex_ai/core.py` — recebe mensagens, identifica intenções básicas e organiza respostas.
+- `nex_ai/demo.py` — modo de conversa pelo terminal.
+- `testes/teste_nex_core.py` — testes iniciais do núcleo.
+
+### Executar o protótipo
+
+Com Python 3.10 ou superior, na pasta principal do repositório, execute:
+
+```bash
+python -m nex_ai.demo
+```
+
+Para executar os testes:
+
+```bash
+python -m unittest discover -s testes -v
+```
+
+**Limitação importante:** esta versão usa regras simples para reconhecer algumas intenções. Ainda não possui rede neural, aprendizado automático ou compreensão geral. A interface do núcleo foi preparada para permitir a substituição do detector básico por um modelo neural próprio no futuro.
 
 ## NEX Studio (prévia web)
 
@@ -18,8 +42,7 @@ O repositório também contém uma primeira interface web para escrever e execut
 4. Escolha a branch **main** e a pasta **/(root)**.
 5. Salve e aguarde a publicação.
 
-Depois da publicação, o endereço esperado será:
-`https://pijsudhd.github.io/Nex-1/`
+Endereço esperado: `https://pijsudhd.github.io/Nex-1/`
 
 ## Comandos disponíveis na prévia 0.1
 
@@ -36,6 +59,7 @@ A prévia web implementa o conjunto inicial de comandos da NEX 0.1: `guardar`, `
 
 - `principal.py` e `interpretador.py` — interpretador original em Python.
 - `calculadora.nex` — exemplo de programa.
+- `nex_ai/` — primeiro protótipo da inteligência artificial.
 - `testes/` — testes automatizados.
 - `documentacao/` — documentação dos comandos.
 - `index.html`, `style.css` e `nex.js` — NEX Studio web.
