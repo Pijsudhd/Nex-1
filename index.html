@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10131d">
+  <meta name="description" content="NEX Studio — ambiente simples para escrever e executar programas NEX.">
+  <title>NEX Studio</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#" aria-label="NEX Studio início"><span class="brand-mark">N</span><span>NEX <small>STUDIO</small></span></a>
+    <span class="version">PRÉVIA · 0.1</span>
+  </header>
+
+  <main class="shell">
+    <section class="intro">
+      <div class="eyebrow"><span class="dot"></span> AMBIENTE DE DESENVOLVIMENTO NEX</div>
+      <h1>Suas ideias.<br><span>Seu código.</span></h1>
+      <p>Um espaço simples para aprender e programar com a linguagem NEX.</p>
+    </section>
+
+    <section class="workspace" aria-label="Editor NEX">
+      <div class="editor-panel">
+        <div class="panel-heading">
+          <div><span class="file-icon">▤</span> meu_programa.nex</div>
+          <span class="live-label">EDITOR</span>
+        </div>
+        <label class="sr-only" for="code">Código NEX</label>
+        <textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off"># Meu primeiro programa em NEX
+
+guardar 20 em numero1
+guardar 5 em numero2
+
+somar numero1 com numero2
+
+mostrar resultado</textarea>
+        <div class="editor-footer">
+          <span id="line-count">6 linhas</span>
+          <span>NEX · Português</span>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button id="run" class="run-button" type="button"><span>▶</span> Executar programa</button>
+        <button id="reset" class="reset-button" type="button">Restaurar exemplo</button>
+      </div>
+
+      <section class="output-panel" aria-live="polite">
+        <div class="panel-heading">
+          <div><span class="terminal-icon">›_</span> Terminal</div>
+          <button id="clear" class="clear-button" type="button">Limpar</button>
+        </div>
+        <pre id="output">O resultado do seu programa aparecerá aqui.</pre>
+        <div class="terminal-status"><span class="status-dot"></span><span id="status">Pronto para executar</span></div>
+      </section>
+    </section>
+
+    <section class="help-grid">
+      <article class="help-card">
+        <span class="card-number">01</span>
+        <h2>Variáveis</h2>
+        <code>guardar 10 em idade</code>
+        <p>Guarda um valor com um nome.</p>
+      </article>
+      <article class="help-card">
+        <span class="card-number">02</span>
+        <h2>Operações</h2>
+        <code>somar a com b</code>
+        <p>Use somar, subtrair, multiplicar ou dividir.</p>
+      </article>
+      <article class="help-card">
+        <span class="card-number">03</span>
+        <h2>Mostrar</h2>
+        <code>mostrar resultado</code>
+        <p>Exibe um valor no terminal.</p>
+      </article>
+    </section>
+
+    <footer>Feito para a linguagem <strong>NEX</strong> · Projeto experimental</footer>
+  </main>
+  <script src="nex.js"></script>
+</body>
+</html>
