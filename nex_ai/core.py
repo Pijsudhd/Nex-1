@@ -1,7 +1,7 @@
-"""Primeiro núcleo experimental da NEX AI, agora com memória persistente.
+"""Núcleo experimental da NEX AI com memória e base de conhecimento.
 
-O detector ainda usa regras simples. A memória só registra algo quando
-a pessoa usa explicitamente "lembre-se de que ...".
+O detector de intenção ainda usa regras simples; este módulo não é uma
+rede neural. Conhecimentos são adicionados explicitamente pela pessoa.
 """
 
 from dataclasses import dataclass
@@ -10,6 +10,7 @@ import unicodedata
 from typing import Protocol
 
 from .memoria import MemoriaNEX
+from .conhecimento import BaseConhecimentoNEX
 
 
 @dataclass
@@ -51,11 +52,17 @@ class DetectorBasico:
 
 
 class NEXCore:
-    """Orquestra a interpretação inicial e consulta a memória persistente."""
+    """Coordena detector, memória pessoal e base de conhecimento."""
 
-    def __init__(self, detector: DetectorIntencao | None = None, memoria=None):
+    def __init__(
+        self,
+        detector: DetectorIntencao | None = None,
+        memoria=None,
+        conhecimento=None,
+    ):
         self.detector = detector or DetectorBasico()
         self.memoria = memoria or MemoriaNEX()
+        self.conhecimento = conhecimento or BaseConhecimentoNEX()
 
     def processar(self, entrada: str) -> ResultadoNEX:
         if not isinstance(entrada, str):
@@ -71,20 +78,50 @@ class NEXCore:
 
         normalizada = normalizar(texto)
 
-        # Guardar memória é uma ação explícita, nunca automática.
-        lembranca = re.match(r"^(?:lembre-se de que|lembre que|guarde que)\s+(.+)$", texto, re.IGNORECASE)
-        if lembranca:
-            conteudo = lembranca.group(1).strip()
+        # Adicionar conhecimento é uma ação explícita.
+        aprender = re.match(
+            r"^(?:aprenda que|aprenda|registre como conhecimento que)\s+(.+)$",
+            texto,
+            re.IGNORECASE,
+        )
+        if aprender:
+            conteudo = aprender.group(1).strip()
             if not conteudo:
-                return ResultadoNEX("O que você quer que eu guarde?", "memoria_vazia", 1.0)
-            identificador = self.memoria.lembrar(conteudo)
+                return ResultadoNEX(
+                    "O que você quer que eu aprenda?",
+                    "conhecimento_vazio",
+                    1.0,
+                )
+            identificador = self.conhecimento.adicionar(conteudo)
             return ResultadoNEX(
-                f"Vou guardar isso na minha memória. Identificador: {identificador}",
-                "guardar_memoria",
+                f"Conhecimento salvo. Identificador: {identificador}",
+                "adicionar_conhecimento",
                 1.0,
             )
 
-        if re.search(r"\b(o que voce lembra|o que voce sabe sobre mim|mostre sua memoria|mostrar memoria|listar memorias)\b", normalizada):
+        consulta_conhecimento = re.search(
+            r"\bo que voce sabe sobre\s+(.+?)\??$",
+            normalizada,
+        )
+        if consulta_conhecimento:
+            assunto = consulta_conhecimento.group(1).strip(" .?!")
+            assunto = re.sub(r"^(?:a|o|as|os|um|uma)\s+", "", assunto)
+            encontrados = self.conhecimento.buscar(assunto)
+            if encontrados:
+                linhas = [f"Encontrei estes conhecimentos sobre {assunto}:"]
+                for item in encontrados:
+                    linhas.append(f"- {item['conteudo']}")
+                    if item.get("fonte"):
+                        linhas.append(f"  Fonte: {item['fonte']}")
+                mensagem = "\n".join(linhas)
+            else:
+                mensagem = f"Ainda não tenho conhecimentos registrados sobre {assunto}."
+            return ResultadoNEX(mensagem, "consultar_conhecimento", 1.0)
+
+        if re.search(
+            r"\b(o que voce lembra|o que voce sabe sobre mim|mostre sua memoria|mostrar memoria|listar memorias)\b",
+            normalizada,
+        ):
             lembrancas = self.memoria.listar()
             if not lembrancas:
                 mensagem = "Minha memória ainda está vazia."
@@ -95,13 +132,38 @@ class NEXCore:
                 mensagem = "\n".join(linhas)
             return ResultadoNEX(mensagem, "consultar_memoria", 1.0)
 
-        apagar = re.match(r"^(?:esqueca|apague|remova) (?:a lembranca )?([a-f0-9]{32})$", normalizada)
+        # Guardar memória pessoal é uma ação explícita.
+        lembranca = re.match(
+            r"^(?:lembre-se de que|lembre que|guarde que)\s+(.+)$",
+            texto,
+            re.IGNORECASE,
+        )
+        if lembranca:
+            conteudo = lembranca.group(1).strip()
+            identificador = self.memoria.lembrar(conteudo)
+            return ResultadoNEX(
+                f"Vou guardar isso na minha memória. Identificador: {identificador}",
+                "guardar_memoria",
+                1.0,
+            )
+
+        apagar = re.match(
+            r"^(?:esqueca|apague|remova) (?:a lembranca )?([a-f0-9]{32})$",
+            normalizada,
+        )
         if apagar:
             removida = self.memoria.esquecer(apagar.group(1))
-            mensagem = "Informação removida da memória." if removida else "Não encontrei uma lembrança com esse identificador."
+            mensagem = (
+                "Informação removida da memória."
+                if removida
+                else "Não encontrei uma lembrança com esse identificador."
+            )
             return ResultadoNEX(mensagem, "esquecer_memoria", 1.0)
 
-        if re.search(r"\b(esqueca essa informacao|esqueca isso|apague essa informacao)\b", normalizada):
+        if re.search(
+            r"\b(esqueca essa informacao|esqueca isso|apague essa informacao)\b",
+            normalizada,
+        ):
             return ResultadoNEX(
                 "Para não apagar a lembrança errada, diga 'esqueça' seguido do ID que aparece quando consulto minha memória.",
                 "confirmar_esquecimento",
@@ -112,7 +174,7 @@ class NEXCore:
         respostas = {
             "saudacao": "Olá! Eu sou a NEX, uma inteligência artificial experimental em desenvolvimento.",
             "identidade": "Sou a NEX AI. Ainda estou no meu primeiro protótipo e vou evoluir aos poucos.",
-            "ajuda": "Você pode conversar comigo, dizer 'lembre-se de que ...', perguntar 'o que você lembra?' ou apagar uma lembrança usando seu ID.",
+            "ajuda": "Você pode conversar comigo, dizer 'lembre-se de que ...' para guardar uma lembrança, 'aprenda que ...' para registrar conhecimento ou perguntar 'o que você sabe sobre ...'.",
             "desconhecida": "Ainda não sei responder a isso. Minha capacidade de compreensão está em desenvolvimento.",
         }
         mensagem = respostas.get(
