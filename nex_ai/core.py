@@ -1,8 +1,7 @@
-"""Primeiro núcleo experimental da NEX AI.
+"""Primeiro núcleo experimental da NEX AI, agora com memória persistente.
 
-Esta versão usa regras simples como detector provisório de intenções.
-Ela NÃO é uma rede neural ainda. A arquitetura permite trocar o detector
-por um modelo neural próprio sem reescrever o restante do núcleo.
+O detector ainda usa regras simples. A memória só registra algo quando
+a pessoa usa explicitamente "lembre-se de que ...".
 """
 
 from dataclasses import dataclass
@@ -10,11 +9,12 @@ import re
 import unicodedata
 from typing import Protocol
 
+from .memoria import MemoriaNEX
+
 
 @dataclass
 class ResultadoNEX:
     """Resposta estruturada produzida pelo núcleo."""
-
     mensagem: str
     intencao: str
     confianca: float
@@ -22,7 +22,6 @@ class ResultadoNEX:
 
 class DetectorIntencao(Protocol):
     """Interface que um futuro detector neural deverá implementar."""
-
     def detectar(self, texto: str) -> tuple[str, float]:
         ...
 
@@ -38,8 +37,7 @@ def normalizar(texto: str) -> str:
 
 
 class DetectorBasico:
-    """Detector temporário baseado em padrões; será substituído gradualmente."""
-
+    """Detector temporário baseado em padrões."""
     def detectar(self, texto: str) -> tuple[str, float]:
         texto = normalizar(texto)
 
@@ -53,30 +51,70 @@ class DetectorBasico:
 
 
 class NEXCore:
-    """Orquestra a interpretação inicial e a resposta da NEX AI."""
+    """Orquestra a interpretação inicial e consulta a memória persistente."""
 
-    def __init__(self, detector: DetectorIntencao | None = None):
+    def __init__(self, detector: DetectorIntencao | None = None, memoria=None):
         self.detector = detector or DetectorBasico()
+        self.memoria = memoria or MemoriaNEX()
 
     def processar(self, entrada: str) -> ResultadoNEX:
         if not isinstance(entrada, str):
             raise TypeError("A entrada precisa ser um texto.")
 
-        if not entrada.strip():
+        texto = entrada.strip()
+        if not texto:
             return ResultadoNEX(
                 mensagem="Não recebi uma mensagem. Pode escrever algo?",
                 intencao="entrada_vazia",
                 confianca=1.0,
             )
 
-        intencao, confianca = self.detector.detectar(entrada)
+        normalizada = normalizar(texto)
+
+        # Guardar memória é uma ação explícita, nunca automática.
+        lembranca = re.match(r"^(?:lembre-se de que|lembre que|guarde que)\s+(.+)$", texto, re.IGNORECASE)
+        if lembranca:
+            conteudo = lembranca.group(1).strip()
+            if not conteudo:
+                return ResultadoNEX("O que você quer que eu guarde?", "memoria_vazia", 1.0)
+            identificador = self.memoria.lembrar(conteudo)
+            return ResultadoNEX(
+                f"Vou guardar isso na minha memória. Identificador: {identificador}",
+                "guardar_memoria",
+                1.0,
+            )
+
+        if re.search(r"\b(o que voce lembra|o que voce sabe sobre mim|mostre sua memoria|mostrar memoria|listar memorias)\b", normalizada):
+            lembrancas = self.memoria.listar()
+            if not lembrancas:
+                mensagem = "Minha memória ainda está vazia."
+            else:
+                linhas = ["Estas são as informações que guardei:"]
+                for item in lembrancas:
+                    linhas.append(f"- {item['conteudo']} (ID: {item['id']})")
+                mensagem = "\n".join(linhas)
+            return ResultadoNEX(mensagem, "consultar_memoria", 1.0)
+
+        apagar = re.match(r"^(?:esqueca|apague|remova) (?:a lembranca )?([a-f0-9]{32})$", normalizada)
+        if apagar:
+            removida = self.memoria.esquecer(apagar.group(1))
+            mensagem = "Informação removida da memória." if removida else "Não encontrei uma lembrança com esse identificador."
+            return ResultadoNEX(mensagem, "esquecer_memoria", 1.0)
+
+        if re.search(r"\b(esqueca essa informacao|esqueca isso|apague essa informacao)\b", normalizada):
+            return ResultadoNEX(
+                "Para não apagar a lembrança errada, diga 'esqueça' seguido do ID que aparece quando consulto minha memória.",
+                "confirmar_esquecimento",
+                1.0,
+            )
+
+        intencao, confianca = self.detector.detectar(texto)
         respostas = {
             "saudacao": "Olá! Eu sou a NEX, uma inteligência artificial experimental em desenvolvimento.",
             "identidade": "Sou a NEX AI. Ainda estou no meu primeiro protótipo e vou evoluir aos poucos.",
-            "ajuda": "Ainda estou aprendendo. Por enquanto, consigo reconhecer saudações, perguntas sobre minha identidade e pedidos básicos de ajuda.",
+            "ajuda": "Você pode conversar comigo, dizer 'lembre-se de que ...', perguntar 'o que você lembra?' ou apagar uma lembrança usando seu ID.",
             "desconhecida": "Ainda não sei responder a isso. Minha capacidade de compreensão está em desenvolvimento.",
         }
-
         mensagem = respostas.get(
             intencao,
             "Não consegui identificar essa intenção. Ainda estou em desenvolvimento.",
