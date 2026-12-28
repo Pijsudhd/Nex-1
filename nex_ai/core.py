@@ -213,6 +213,7 @@ class NEXCore:
             "saudacao": "Olá! Eu sou a NEX, uma inteligência artificial experimental em desenvolvimento.",
             "identidade": "Sou a NEX AI. Ainda estou no meu primeiro protótipo e vou evoluir aos poucos.",
             "ajuda": "Você pode conversar comigo, dizer 'lembre-se de que ...' para guardar uma lembrança, 'aprenda que ...' para registrar conhecimento ou perguntar 'o que você sabe sobre ...'.",
+            "despedida": "Até mais! Foi bom conversar com você.",
             "desconhecida": "Ainda não sei responder a isso. Minha capacidade de compreensão está em desenvolvimento.",
         }
         mensagem = respostas.get(
