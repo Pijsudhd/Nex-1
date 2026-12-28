@@ -96,7 +96,11 @@ class NEXCore:
                         linhas.append(f"  Fonte: {item['fonte']}")
                 mensagem = "\n".join(linhas)
             else:
-                mensagem = f"Ainda não tenho conhecimentos registrados sobre {assunto}."
+                mensagem = (
+                    f"Ainda não tenho conhecimentos registrados sobre {assunto}. "
+                    "Ainda não sei responder a isso porque esse assunto não está na minha base."
+                )
+                return ResultadoNEX(mensagem, "desconhecida", 0.20)
             return ResultadoNEX(mensagem, "consultar_conhecimento", 1.0)
 
         if re.search(
