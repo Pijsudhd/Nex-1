@@ -6,6 +6,7 @@ Conhecimentos e lembranças são adicionados explicitamente.
 """
 
 from dataclasses import dataclass
+import random
 import re
 from typing import Protocol
 
@@ -88,6 +89,7 @@ class NEXCore:
         self.conhecimento = (
             conhecimento if conhecimento is not None else BaseConhecimentoNEX()
         )
+        self._ultima_resposta_por_intencao = {}
 
     def aprender_intencao(self, frase: str, intencao: str) -> ResultadoNEX:
         """Ensina uma frase como exemplo de uma intenção e salva o aprendizado."""
@@ -210,16 +212,40 @@ class NEXCore:
 
         intencao, confianca = self.detector.detectar(texto)
         respostas = {
-            "saudacao": "Olá! Eu sou a NEX, uma inteligência artificial experimental em desenvolvimento.",
-            "identidade": "Sou a NEX AI. Ainda estou no meu primeiro protótipo e vou evoluir aos poucos.",
-            "ajuda": "Você pode conversar comigo, dizer 'lembre-se de que ...' para guardar uma lembrança, 'aprenda que ...' para registrar conhecimento ou perguntar 'o que você sabe sobre ...'.",
-            "despedida": "Até mais! Foi bom conversar com você.",
-            "desconhecida": "Ainda não sei responder a isso. Minha capacidade de compreensão está em desenvolvimento.",
+            "saudacao": [
+                "Olá! Eu sou a NEX. Como posso ajudar?",
+                "E aí! Que bom receber sua mensagem.",
+                "Oi! O que vamos explorar hoje?",
+            ],
+            "identidade": [
+                "Sou a NEX AI, uma inteligência artificial experimental em desenvolvimento.",
+                "Meu nome é NEX! Ainda estou aprendendo e evoluindo.",
+                "Eu sou a NEX, um projeto de IA criado para crescer aos poucos.",
+            ],
+            "ajuda": [
+                "Claro! Diga no que você precisa de ajuda.",
+                "Posso tentar ajudar. O que você quer fazer?",
+                "Vamos lá! Explique o que você precisa.",
+            ],
+            "despedida": [
+                "Até mais! Foi bom conversar com você.",
+                "Tchau! Até a próxima conversa.",
+                "Até logo! Estarei por aqui quando quiser continuar.",
+            ],
+            "desconhecida": [
+                "Ainda não sei responder a isso. Minha compreensão está em desenvolvimento.",
+                "Não entendi muito bem. Pode explicar de outro jeito?",
+                "Essa ainda é uma coisa nova para mim. Não sei responder por enquanto.",
+            ],
         }
-        mensagem = respostas.get(
+        opcoes = respostas.get(
             intencao,
-            "Não consegui identificar essa intenção. Ainda estou em desenvolvimento.",
+            ["Não consegui identificar essa intenção. Ainda estou em desenvolvimento."],
         )
+        anterior = self._ultima_resposta_por_intencao.get(intencao)
+        disponiveis = [opcao for opcao in opcoes if opcao != anterior] or opcoes
+        mensagem = random.choice(disponiveis)
+        self._ultima_resposta_por_intencao[intencao] = mensagem
         return ResultadoNEX(
             mensagem=mensagem,
             intencao=intencao,
