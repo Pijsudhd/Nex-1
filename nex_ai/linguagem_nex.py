@@ -76,3 +76,19 @@ class LinguagemNEX:
         if resultado is None:
             return "Não há nenhum comando para explicar."
         return resultado["explicacao"]
+
+    def explicar_programa(self, codigo):
+        """Explica cada linha não vazia de um programa NEX, na ordem."""
+        explicacoes = []
+
+        for numero_linha, linha in enumerate(codigo.splitlines(), start=1):
+            if not linha.strip():
+                continue
+
+            explicacao = self.explicar(linha)
+            explicacoes.append(f"Linha {numero_linha}: {explicacao}")
+
+        if not explicacoes:
+            return "O programa está vazio."
+
+        return "\\n".join(explicacoes)
