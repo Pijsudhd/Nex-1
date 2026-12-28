@@ -27,6 +27,20 @@ class TesteNEXCore(unittest.TestCase):
         resultado = self.nex.processar("Quem é você?")
         self.assertEqual(resultado.intencao, "identidade")
 
+    def test_reconhece_variacao_de_saudacao(self):
+        resultado = self.nex.processar("E aí, NEX!")
+        self.assertEqual(resultado.intencao, "saudacao")
+
+    def test_reconhece_variacao_de_identidade(self):
+        resultado = self.nex.processar("Como você se chama?")
+        self.assertEqual(resultado.intencao, "identidade")
+
+    def test_consulta_conhecimento_com_outra_formulacao(self):
+        self.nex.processar("Aprenda que Júpiter é um planeta.")
+        resultado = self.nex.processar("Me fale sobre Júpiter.")
+        self.assertEqual(resultado.intencao, "consultar_conhecimento")
+        self.assertIn("Júpiter é um planeta", resultado.mensagem)
+
     def test_trata_entrada_vazia(self):
         resultado = self.nex.processar("   ")
         self.assertEqual(resultado.intencao, "entrada_vazia")
