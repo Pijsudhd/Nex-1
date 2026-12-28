@@ -88,7 +88,7 @@ class NEXCore:
 
         # Adicionar conhecimento é uma ação explícita.
         aprender = re.match(
-            r"^(?:aprenda que|aprenda|registre como conhecimento que)\\s+(.+)$",
+            r"^(?:aprenda que|aprenda|registre como conhecimento que)\s+(.+)$",
             texto,
             re.IGNORECASE,
         )
@@ -116,7 +116,7 @@ class NEXCore:
                     linhas.append(f"- {item['conteudo']}")
                     if item.get("fonte"):
                         linhas.append(f"  Fonte: {item['fonte']}")
-                mensagem = "\\n".join(linhas)
+                mensagem = "\n".join(linhas)
             else:
                 mensagem = (
                     f"Ainda não tenho conhecimentos registrados sobre {assunto}. "
@@ -126,7 +126,7 @@ class NEXCore:
             return ResultadoNEX(mensagem, "consultar_conhecimento", 1.0)
 
         if re.search(
-            r"\\b(o que voce lembra|o que voce sabe sobre mim|mostre sua memoria|mostrar memoria|listar memorias)\\b",
+            r"\b(o que voce lembra|o que voce sabe sobre mim|mostre sua memoria|mostrar memoria|listar memorias)\b",
             normalizada,
         ):
             lembrancas = self.memoria.listar()
@@ -136,12 +136,12 @@ class NEXCore:
                 linhas = ["Estas são as informações que guardei:"]
                 for item in lembrancas:
                     linhas.append(f"- {item['conteudo']} (ID: {item['id']})")
-                mensagem = "\\n".join(linhas)
+                mensagem = "\n".join(linhas)
             return ResultadoNEX(mensagem, "consultar_memoria", 1.0)
 
         # Guardar memória pessoal é uma ação explícita.
         lembranca = re.match(
-            r"^(?:lembre-se de que|lembre que|guarde que)\\s+(.+)$",
+            r"^(?:lembre-se de que|lembre que|guarde que)\s+(.+)$",
             texto,
             re.IGNORECASE,
         )
@@ -168,7 +168,7 @@ class NEXCore:
             return ResultadoNEX(mensagem, "esquecer_memoria", 1.0)
 
         if re.search(
-            r"\\b(esqueca essa informacao|esqueca isso|apague essa informacao)\\b",
+            r"\b(esqueca essa informacao|esqueca isso|apague essa informacao)\b",
             normalizada,
         ):
             return ResultadoNEX(
