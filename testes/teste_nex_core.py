@@ -4,13 +4,16 @@ from pathlib import Path
 
 from nex_ai import NEXCore
 from nex_ai.memoria import MemoriaNEX
+from nex_ai.conhecimento import BaseConhecimentoNEX
 
 
 class TesteNEXCore(unittest.TestCase):
     def setUp(self):
         self.pasta = tempfile.TemporaryDirectory()
-        memoria = MemoriaNEX(Path(self.pasta.name) / "memoria.json")
-        self.nex = NEXCore(memoria=memoria)
+        raiz = Path(self.pasta.name)
+        memoria = MemoriaNEX(raiz / "memoria.json")
+        conhecimento = BaseConhecimentoNEX(raiz / "conhecimento.json")
+        self.nex = NEXCore(memoria=memoria, conhecimento=conhecimento)
 
     def tearDown(self):
         self.pasta.cleanup()
@@ -42,8 +45,11 @@ class TesteNEXCore(unittest.TestCase):
 
     def test_memoria_persiste_apos_recriar_nucleo(self):
         self.nex.processar("Lembre-se de que a NEX é um projeto experimental.")
-        nova_memoria = MemoriaNEX(Path(self.pasta.name) / "memoria.json")
-        outro_nucleo = NEXCore(memoria=nova_memoria)
+        raiz = Path(self.pasta.name)
+        outro_nucleo = NEXCore(
+            memoria=MemoriaNEX(raiz / "memoria.json"),
+            conhecimento=BaseConhecimentoNEX(raiz / "conhecimento.json"),
+        )
         resultado = outro_nucleo.processar("O que você lembra?")
         self.assertIn("projeto experimental", resultado.mensagem)
 
@@ -53,6 +59,27 @@ class TesteNEXCore(unittest.TestCase):
         apagado = self.nex.processar(f"Esqueça {identificador}")
         self.assertEqual(apagado.intencao, "esquecer_memoria")
         self.assertEqual(self.nex.memoria.listar(), [])
+
+    def test_aprende_e_consulta_conhecimento(self):
+        aprender = self.nex.processar("Aprenda que a Terra orbita o Sol.")
+        self.assertEqual(aprender.intencao, "adicionar_conhecimento")
+        consultar = self.nex.processar("O que você sabe sobre a Terra?")
+        self.assertEqual(consultar.intencao, "consultar_conhecimento")
+        self.assertIn("Terra orbita o Sol", consultar.mensagem)
+
+    def test_conhecimento_persiste_apos_recriar_nucleo(self):
+        self.nex.processar("Aprenda que Marte é um planeta.")
+        raiz = Path(self.pasta.name)
+        outro_nucleo = NEXCore(
+            memoria=MemoriaNEX(raiz / "memoria.json"),
+            conhecimento=BaseConhecimentoNEX(raiz / "conhecimento.json"),
+        )
+        resposta = outro_nucleo.processar("O que você sabe sobre Marte?")
+        self.assertIn("Marte é um planeta", resposta.mensagem)
+
+    def test_nao_inventa_conhecimento_ausente(self):
+        resposta = self.nex.processar("O que você sabe sobre Saturno?")
+        self.assertIn("Ainda não tenho conhecimentos registrados", resposta.mensagem)
 
 
 if __name__ == "__main__":
