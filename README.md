@@ -24,7 +24,7 @@ Para executar os testes:
 python -m unittest discover -s testes -v
 ```
 
-**Limitação importante:** esta versão usa regras simples para reconhecer algumas intenções. Ainda não possui rede neural, aprendizado automático ou compreensão geral. A interface do núcleo foi preparada para permitir a substituição do detector básico por um modelo neural próprio no futuro.
+**Memória persistente:** a classe `MemoriaNEX` grava lembranças explicitamente solicitadas pelo programa em `dados/memoria.json`. Os dados ficam no dispositivo onde o programa é executado; não são sincronizados automaticamente entre aparelhos.\n\n**Limitação importante:** esta versão usa regras simples para reconhecer algumas intenções. Ainda não possui rede neural, aprendizado automático ou compreensão geral. A memória é um armazenamento simples, não significa que a NEX aprendeu automaticamente com cada conversa.
 
 ## NEX Studio (prévia web)
 
