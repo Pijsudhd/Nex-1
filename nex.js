@@ -13,7 +13,7 @@ somar numero1 com numero2
 mostrar resultado`;
 
 function atualizarLinhas() {
-  const total = editor.value.split("\\n").length;
+  const total = editor.value.split("\n").length;
   lineCount.textContent = total + (total === 1 ? " linha" : " linhas");
 }
 editor.addEventListener("input", atualizarLinhas);
@@ -31,23 +31,23 @@ function executarNEX(codigo) {
     if ((valor.startsWith('"') && valor.endsWith('"')) || (valor.startsWith("'") && valor.endsWith("'"))) {
       return valor.slice(1, -1);
     }
-    if (/^-?\\d+$/.test(valor)) return Number.parseInt(valor, 10);
-    if (/^-?(?:\\d+\\.\\d*|\\d*\\.\\d+)$/.test(valor)) return Number.parseFloat(valor);
+    if (/^-?\d+$/.test(valor)) return Number.parseInt(valor, 10);
+    if (/^-?(?:\d+\.\d*|\d*\.\d+)$/.test(valor)) return Number.parseFloat(valor);
     throw new Error(`Linha ${linha}: valor ou variável não encontrado: ${valor}`);
   }
 
-  codigo.split("\\n").forEach((linhaOriginal, indice) => {
+  codigo.split("\n").forEach((linhaOriginal, indice) => {
     const linha = indice + 1;
     const comando = linhaOriginal.trim();
     if (!comando || comando.startsWith("#")) return;
 
-    let partes = comando.match(/^guardar\\s+(.+?)\\s+em\\s+([A-Za-z_][A-Za-z0-9_]*)$/i);
+    let partes = comando.match(/^guardar\s+(.+?)\s+em\s+([A-Za-z_][A-Za-z0-9_]*)$/i);
     if (partes) {
       variaveis[partes[2]] = obterValor(partes[1], linha);
       return;
     }
 
-    partes = comando.match(/^(somar|subtrair|multiplicar|dividir)\\s+(.+?)\\s+com\\s+(.+)$/i);
+    partes = comando.match(/^(somar|subtrair|multiplicar|dividir)\s+(.+?)\s+com\s+(.+)$/i);
     if (partes) {
       const a = obterValor(partes[2], linha);
       const b = obterValor(partes[3], linha);
@@ -66,7 +66,7 @@ function executarNEX(codigo) {
       return;
     }
 
-    partes = comando.match(/^mostrar\\s+(.+)$/i);
+    partes = comando.match(/^mostrar\s+(.+)$/i);
     if (partes) {
       saidas.push(String(obterValor(partes[1], linha)));
       return;
@@ -75,7 +75,7 @@ function executarNEX(codigo) {
     throw new Error(`Linha ${linha}: comando não reconhecido: ${comando}`);
   });
 
-  return saidas.length ? saidas.join("\\n") : "Programa executado. Nenhuma saída foi solicitada.";
+  return saidas.length ? saidas.join("\n") : "Programa executado. Nenhuma saída foi solicitada.";
 }
 
 document.getElementById("run").addEventListener("click", () => {
