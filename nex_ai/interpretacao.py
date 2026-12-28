@@ -21,7 +21,7 @@ class InterpretadorLinguagem:
 
     PADROES = {
         "saudacao": (
-            r"\b(oi|ola|eai|e ae|opa|bom dia|boa tarde|boa noite)\b",
+            r"\b(oi|ola|eai|e ae|e ai|opa|bom dia|boa tarde|boa noite)\b",
         ),
         "identidade": (
             r"\b(quem e voce|o que e voce|qual seu nome|como voce se chama)\b",
