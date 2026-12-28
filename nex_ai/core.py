@@ -13,6 +13,7 @@ from .memoria import MemoriaNEX
 from .conhecimento import BaseConhecimentoNEX
 from .interpretacao import InterpretadorLinguagem, normalizar
 from .rede_neural import DetectorNeural, criar_rede_padrao
+from .aprendizado import AprendizadoNEX
 
 
 @dataclass
@@ -43,9 +44,25 @@ class DetectorHibrido:
 
     LIMIAR_CONFIANCA = 0.70
 
-    def __init__(self, detector_neural=None, detector_alternativo=None):
+    def __init__(
+        self,
+        detector_neural=None,
+        detector_alternativo=None,
+        caminho_aprendizado="dados/exemplos_intencoes.json",
+    ):
         self.neural = detector_neural or DetectorNeural(criar_rede_padrao())
         self.alternativo = detector_alternativo or DetectorBasico()
+        self.aprendizado = (
+            AprendizadoNEX(self.neural.rede, caminho_aprendizado)
+            if hasattr(self.neural, "rede")
+            else None
+        )
+
+    def aprender_intencao(self, frase: str, intencao: str) -> int:
+        """Adiciona um exemplo e retreina a rede neural."""
+        if self.aprendizado is None:
+            raise RuntimeError("O detector atual não permite treinamento.")
+        return self.aprendizado.adicionar_exemplo(frase, intencao)
 
     def detectar(self, texto: str) -> tuple[str, float]:
         intencao, confianca = self.neural.detectar(texto)
@@ -70,6 +87,20 @@ class NEXCore:
         self.memoria = memoria if memoria is not None else MemoriaNEX()
         self.conhecimento = (
             conhecimento if conhecimento is not None else BaseConhecimentoNEX()
+        )
+
+    def aprender_intencao(self, frase: str, intencao: str) -> ResultadoNEX:
+        """Ensina uma frase como exemplo de uma intenção e salva o aprendizado."""
+        if not hasattr(self.detector, "aprender_intencao"):
+            raise RuntimeError("O detector configurado não permite aprendizado.")
+        total = self.detector.aprender_intencao(frase, intencao)
+        return ResultadoNEX(
+            mensagem=(
+                f"Exemplo aprendido! A intenção '{intencao}' foi registrada. "
+                f"Total de exemplos: {total}."
+            ),
+            intencao="aprender_intencao",
+            confianca=1.0,
         )
 
     def processar(self, entrada: str) -> ResultadoNEX:
