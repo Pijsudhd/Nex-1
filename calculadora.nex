@@ -1,0 +1,16 @@
+# Exemplo de calculadora usando NEX 0.1
+
+guardar 20 em numero1
+guardar 5 em numero2
+
+somar numero1 com numero2
+mostrar resultado
+
+subtrair numero1 com numero2
+mostrar resultado
+
+multiplicar numero1 com numero2
+mostrar resultado
+
+dividir numero1 com numero2
+mostrar resultado
