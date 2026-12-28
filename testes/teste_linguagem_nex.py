@@ -36,5 +36,24 @@ class TesteLinguagemNEX(unittest.TestCase):
     def test_entrada_vazia(self):
         self.assertIsNone(self.linguagem.analisar(""))
 
+    def test_explicar_programa_completo(self):
+        codigo = (
+            "guardar 20 em numero1\\n"
+            "guardar 5 em numero2\\n"
+            "somar numero1 com numero2\\n"
+            "mostrar resultado"
+        )
+        explicacao = self.linguagem.explicar_programa(codigo)
+        self.assertIn("Linha 1:", explicacao)
+        self.assertIn("Linha 4:", explicacao)
+        self.assertIn("soma", explicacao)
+        self.assertIn("mostra", explicacao)
+
+    def test_explicar_programa_vazio(self):
+        self.assertEqual(
+            self.linguagem.explicar_programa("  \\n"),
+            "O programa está vazio.",
+        )
+
 if __name__ == "__main__":
     unittest.main()
