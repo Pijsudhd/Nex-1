@@ -3,6 +3,7 @@ import unittest
 from pathlib import Path
 
 from nex_ai.aprendizado import AprendizadoNEX
+from nex_ai.core import DetectorHibrido, NEXCore
 from nex_ai.rede_neural import criar_rede_padrao
 
 
@@ -37,6 +38,17 @@ class TesteAprendizadoNEX(unittest.TestCase):
             )
             with self.assertRaises(ValueError):
                 aprendizado.adicionar_exemplo("", "despedida")
+
+    def test_nexcore_disponibiliza_aprendizado(self):
+        with tempfile.TemporaryDirectory() as pasta:
+            detector = DetectorHibrido(
+                caminho_aprendizado=Path(pasta) / "exemplos.json"
+            )
+            nex = NEXCore(detector=detector)
+            resultado = nex.aprender_intencao("Até mais!", "despedida")
+
+            self.assertEqual(resultado.intencao, "aprender_intencao")
+            self.assertEqual(detector.detectar("Até mais!")[0], "despedida")
 
     def test_nao_duplica_exemplo_igual(self):
         with tempfile.TemporaryDirectory() as pasta:
